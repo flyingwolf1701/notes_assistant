@@ -30,11 +30,17 @@ dependencies:
   # Audio Playback
   audioplayers: ^6.0.0
 
+  # On-device Whisper transcription
+  sherpa_onnx: ^1.10.35
+
   # Date formatting
   intl: ^0.19.0
 
   # Image picking
   image_picker: 1.0.7
+
+  # Deep-link into Obsidian
+  url_launcher: ^6.3.0
 
   # Utilities
   flutter_hooks: ^0.20.5

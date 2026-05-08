@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/ai_provider.dart';
 import '../../../core/providers/local_llm_providers.dart';
+import '../../../core/services/local_transcription_service.dart';
 export '../../../core/providers/shared_preferences_provider.dart' show sharedPreferencesProvider;
 import '../../../core/providers/shared_preferences_provider.dart';
-import '../../recordings/models/recording.dart';
+import '../../recordings/models/recording.dart' show Recording, TextVersion;
 import '../../recordings/providers/recordings_provider.dart';
 import '../../settings/providers/prompts_provider.dart';
 import '../data/groq_transcription_service.dart';
@@ -60,6 +61,12 @@ final visionProviderIdProvider = Provider<String>((ref) {
   return prefs.getString('provider_vision') ?? 'openrouter';
 });
 
+// ── Obsidian settings ────────────────────────────────────────────────────────
+
+final obsidianVaultProvider = StateProvider<String>((ref) {
+  return ref.read(sharedPreferencesProvider).getString('obsidian_vault') ?? '';
+});
+
 // ── Polish settings ──────────────────────────────────────────────────────────
 
 final polishThresholdSecondsProvider = Provider<int>((ref) {
@@ -111,6 +118,8 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
 
   RecordingService get _recorder => ref.read(recordingServiceProvider);
   GroqTranscriptionService get _groq => ref.read(groqTranscriptionProvider);
+  LocalTranscriptionService get _localTranscription =>
+      ref.read(localTranscriptionProvider);
 
   // ── Recording ──────────────────────────────────────────────────────────────
 
@@ -152,7 +161,9 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
       final audioPath = await _recorder.stop();
       if (audioPath == null) throw Exception('No audio file produced');
 
-      final rawText = await _groq.transcribe(audioPath);
+      final rawText = ref.read(useLocalTranscribeProvider)
+          ? await _localTranscription.transcribe(audioPath)
+          : await _groq.transcribe(audioPath);
 
       // Save immediately with raw text — polish happens asynchronously
       final recording = Recording(
@@ -160,8 +171,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
         createdAt: DateTime.now(),
         durationSeconds: durationSeconds,
         audioPath: audioPath,
-        rawText: rawText,
-        polishedText: '',
+        versions: [TextVersion(id: 'v1', label: 'Raw', text: rawText)],
       );
       await ref.read(recordingsProvider.notifier).add(recording);
 
@@ -197,6 +207,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
       final polishedText = await ref.read(refineServiceProvider).refine(
         recording.rawText,
         systemPrompt: activePrompt.content,
+        createdAt: recording.createdAt,
       );
       await ref.read(recordingsProvider.notifier).update(
         recording.copyWith(polishedText: polishedText),
@@ -240,6 +251,7 @@ class TranscriptionNotifier extends Notifier<TranscriptionState> {
       final polishedText = await ref.read(localRefineServiceProvider).refine(
         recording.rawText,
         systemPrompt: activePrompt.content,
+        createdAt: recording.createdAt,
       );
       await ref.read(recordingsProvider.notifier).update(
         recording.copyWith(polishedText: polishedText),

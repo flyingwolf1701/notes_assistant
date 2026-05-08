@@ -276,8 +276,7 @@ class _ResultViewState extends ConsumerState<_ResultView> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       createdAt: DateTime.now(),
       durationSeconds: 0,
-      rawText: text,
-      polishedText: '',
+      versions: [TextVersion(id: 'v1', label: 'Raw', text: text)],
     );
     await ref.read(recordingsProvider.notifier).add(recording);
     if (context.mounted) {

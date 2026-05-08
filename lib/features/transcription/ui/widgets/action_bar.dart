@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../../chat/ui/chat_screen.dart';
 import '../../../image_transcription/ui/image_transcription_screen.dart';
+import '../../../recordings/providers/recordings_provider.dart';
 import '../../providers/transcription_provider.dart';
 
 class ActionBar extends ConsumerWidget {
@@ -49,7 +52,15 @@ class ActionBar extends ConsumerWidget {
                 : () => notifier.toggleRecording(),
           ),
 
-          // 2. Transcribe from image
+          // 3. Chat
+          _ActionButton(
+            icon: Icons.smart_toy_outlined,
+            label: 'Chat',
+            color: scheme.secondary,
+            onTap: () => _openChatPicker(context, ref),
+          ),
+
+          // 4. Transcribe from image
           _ActionButton(
             icon: Icons.image_search,
             label: 'Image',
@@ -60,8 +71,71 @@ class ActionBar extends ConsumerWidget {
                   builder: (_) => const ImageTranscriptionScreen()),
             ),
           ),
-
         ],
+      ),
+    );
+  }
+
+  void _openChatPicker(BuildContext context, WidgetRef ref) {
+    final recordings = ref.read(recordingsProvider);
+    if (recordings.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No transcriptions yet.')),
+      );
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text('Open chat for…',
+                  style: Theme.of(context).textTheme.titleSmall),
+            ),
+            LimitedBox(
+              maxHeight: 320,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: recordings.length,
+                itemBuilder: (ctx, i) {
+                  final r = recordings[i];
+                  final isImage = r.audioPath == null && r.durationSeconds == 0;
+                  final label = isImage
+                      ? 'Image — ${DateFormat('MMM d, h:mm a').format(r.createdAt)}'
+                      : DateFormat('MMM d, h:mm a').format(r.createdAt);
+                  final preview =
+                      r.polishedText.isNotEmpty ? r.polishedText : r.rawText;
+                  return ListTile(
+                    leading: Icon(
+                        isImage ? Icons.image_outlined : Icons.mic_none,
+                        size: 20),
+                    title: Text(label,
+                        style: Theme.of(context).textTheme.bodyMedium),
+                    subtitle: preview.isNotEmpty
+                        ? Text(preview,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall)
+                        : null,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChatScreen(recordingId: r.id),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

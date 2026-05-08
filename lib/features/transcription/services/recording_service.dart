@@ -17,14 +17,13 @@ class RecordingService {
 
     final dir = await getApplicationDocumentsDirectory();
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    _currentPath = '${dir.path}/recording_$timestamp.m4a';
+    _currentPath = '${dir.path}/recording_$timestamp.wav';
 
     await _recorder.start(
       const RecordConfig(
-        encoder: AudioEncoder.aacLc,
-        sampleRate: 44100,
+        encoder: AudioEncoder.wav,
+        sampleRate: 16000,
         numChannels: 1,
-        bitRate: 128000,
       ),
       path: _currentPath!,
     );

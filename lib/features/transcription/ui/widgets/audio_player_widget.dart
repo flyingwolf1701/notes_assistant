@@ -75,8 +75,6 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('RECORDING', style: Theme.of(context).textTheme.labelSmall),
-            const SizedBox(height: 8),
             Row(
               children: [
                 IconButton(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_keys_screen.dart';
-import 'download_model_screen.dart';
 import 'models_config_screen.dart';
 import 'prompts_screen.dart';
 import '../../transcription/ui/widgets/action_bar.dart';
@@ -18,6 +17,7 @@ class SettingsScreen extends ConsumerWidget {
       bottomNavigationBar: const SafeArea(top: false, child: ActionBar()),
       body: ListView(
         children: [
+          const _SectionHeader('AI'),
           ListTile(
             leading: const Icon(Icons.key),
             title: const Text('API Keys'),
@@ -30,6 +30,17 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const Divider(height: 1),
           ListTile(
+            leading: const Icon(Icons.smart_toy_outlined),
+            title: const Text('Configure Models'),
+            subtitle: const Text('Transcription, refinement, vision, and model downloads'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ModelsConfigScreen()),
+            ),
+          ),
+          const _SectionHeader('Workflow'),
+          ListTile(
             leading: const Icon(Icons.tune),
             title: const Text('Refinement Prompts'),
             subtitle: const Text('Prompts used to polish transcriptions'),
@@ -40,31 +51,31 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.smart_toy_outlined),
-            title: const Text('Configure Models'),
-            subtitle: const Text('Model IDs for transcription and vision'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ModelsConfigScreen()),
-            ),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.download),
-            title: const Text('Download On-device Model'),
-            subtitle: const Text('Gemma 4 for local image transcription'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const DownloadModelScreen()),
-            ),
-          ),
-          const Divider(height: 1),
           _PolishThresholdTile(),
-          const Divider(height: 1),
+          const _SectionHeader('Integrations'),
+          _ObsidianVaultTile(),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+      child: Text(
+        title.toUpperCase(),
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.primary,
+          letterSpacing: 1.2,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -134,5 +145,55 @@ class _PolishThresholdTile extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _ObsidianVaultTile extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final vault = ref.watch(obsidianVaultProvider);
+
+    return ListTile(
+      leading: const Icon(Icons.book_outlined),
+      title: const Text('Obsidian vault name'),
+      subtitle: Text(vault.isEmpty ? 'Not set — uses default vault' : vault),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _showVaultDialog(context, ref, vault),
+    );
+  }
+
+  Future<void> _showVaultDialog(
+      BuildContext context, WidgetRef ref, String current) async {
+    final ctrl = TextEditingController(text: current);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Obsidian vault name'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(
+            hintText: 'Leave blank for default vault',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = ctrl.text.trim();
+              Navigator.pop(ctx);
+              ref.read(obsidianVaultProvider.notifier).state = value;
+              ref.read(sharedPreferencesProvider).setString('obsidian_vault', value);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
   }
 }

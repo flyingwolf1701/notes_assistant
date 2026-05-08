@@ -57,10 +57,14 @@
             android:value="2" />
     </application>
 
-    <!-- SAF for Obsidian vault access (Phase 3) -->
     <queries>
         <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+        </intent>
+        <!-- url_launcher: open obsidian:// deep links -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="obsidian" />
         </intent>
     </queries>
 
