@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../chat/ui/chat_screen.dart';
 import '../../../image_transcription/ui/image_transcription_screen.dart';
 import '../../../recordings/providers/recordings_provider.dart';
+import '../../../tavern/ui/tavern_screen.dart';
 import '../../providers/transcription_provider.dart';
 
 class ActionBar extends ConsumerWidget {
@@ -69,6 +70,17 @@ class ActionBar extends ConsumerWidget {
               context,
               MaterialPageRoute(
                   builder: (_) => const ImageTranscriptionScreen()),
+            ),
+          ),
+
+          // 5. Tavern — character chat
+          _ActionButton(
+            icon: Icons.auto_stories,
+            label: 'Tavern',
+            color: scheme.secondary,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TavernScreen()),
             ),
           ),
         ],

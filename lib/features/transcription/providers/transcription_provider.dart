@@ -29,6 +29,9 @@ final groqApiKeyProvider = Provider<String>((ref) =>
 final apiKeyProvider = Provider<String>((ref) =>
     _apiKeyFor(ref.watch(sharedPreferencesProvider), 'openrouter'));
 
+final siliconFlowApiKeyProvider = Provider<String>((ref) =>
+    _apiKeyFor(ref.watch(sharedPreferencesProvider), 'siliconflow'));
+
 // ── Task model / provider selection ─────────────────────────────────────────
 
 final transcribeModelProvider = Provider<String>((ref) {

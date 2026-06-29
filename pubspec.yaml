@@ -42,6 +42,9 @@ dependencies:
   # Deep-link into Obsidian
   url_launcher: ^6.3.0
 
+  # In-app video playback (Tavern feature)
+  video_player: ^2.9.1
+
   # Utilities
   flutter_hooks: ^0.20.5
   hooks_riverpod: ^2.5.1
